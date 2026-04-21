@@ -1,37 +1,67 @@
 import index from '../public/index.html';
 
+type WebSocketData = {
+    channelId: string;
+    xToken: string;
+    session: Session;
+};
+
+type Session = {
+    id: number;
+    sessionId: string;
+};
+
 const server = Bun.serve({
-    // CTRL + BARRA ESPACIADORA -> VEMOS LOS METODOS
     port: 3100,
-    routes:{
-      '/': index,
+    routes: {
+        '/': index,
     },
     fetch(req, server) {
-        const url = new URL(req.url);
+        const cookies = new Bun.CookieMap(req.headers.get('cookie')!);
+        const channelId = new URL(req.url).searchParams.get('channelId') || '';
+        const xToken = cookies.get('X-Token');
+        const session = cookies.get('session')
+            ? JSON.parse(cookies.get('session')!)
+            : {};
 
-        if (url.pathname === '/ws') {
-            if (server.upgrade(req)) return;
-            return new Response('WebSocket upgrade failed', { status: 400 });
-        }
+        console.log({ channelId, xToken, session });
 
-        if (url.pathname === '/favicon.ico') {
-            return new Response(null, { status: 204 });
-        }
+        if (!xToken) return; // Validar el JWT contra su forma de firmar los tokens
+        if (!session) return;
 
-        return new Response('Not found', { status: 404 });
+        server.upgrade(req, {
+            data: {
+                channelId: channelId,
+                xToken: xToken,
+                session: session,
+            },
+        });
+
+        return undefined;
+
+        // upgrade the request to a WebSocket
+        // if (server.upgrade(req)) {
+        //   return; // do not return a Response
+        // }
+        // return new Response('Upgrade failed', { status: 500 });
     },
     websocket: {
-        message(ws, message) {
-            console.log("WebSocket message",ws, message);
+        data: {} as WebSocketData,
+        message(ws, message: string) {
+            console.log({ws});
+            // ws.send(message.toUpperCase());
+            ws.publish('general-chat', message);
+            ws.send(message);
         }, // a message is received
         open(ws) {
-            console.log("WebSocket opened");
+            console.log('Cliente conectado');
+            ws.subscribe('general-chat');
         }, // a socket is opened
         close(ws, code, message) {
-            console.log("WebSocket closed");
+            console.log('Cliente desconectado');
         }, // a socket is closed
         // drain(ws) {}, // the socket is ready to receive more data
     }, // handlers
 });
 
-console.log("Server started on ", server.url);
+console.log(`Escuchando puerto ${server.url}`);
