@@ -1,0 +1,34 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSockets Cliente</title>
+</head>
+<body>
+<h1>WebSocket Cliente</h1>
+<p id="status">Conectando...</p>
+
+<script>
+    const status = document.getElementById('status');
+    const socket = new WebSocket('ws://localhost:3100/ws');
+
+    socket.onopen = () => {
+        status.textContent = 'Conectado al servidor';
+        socket.send('Hola desde el cliente');
+    };
+
+    socket.onmessage = (event) => {
+        console.log('Servidor:', event.data);
+    };
+
+    socket.onclose = () => {
+        status.textContent = 'Conexión cerrada';
+    };
+
+    socket.onerror = () => {
+        status.textContent = 'Error en la conexión';
+    };
+</script>
+</body>
+</html>
