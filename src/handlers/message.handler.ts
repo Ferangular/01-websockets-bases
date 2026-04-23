@@ -113,7 +113,7 @@ const handleDecrementVotes = (
     return createErrorResponse('Party id is required');
   }
 
-  const party = partyService.incrementVotes(payload.id);
+  const party = partyService.decrementVotes(payload.id);
   if (!party) {
     return createErrorResponse(`Party with id ${payload.id} not found`);
   }
